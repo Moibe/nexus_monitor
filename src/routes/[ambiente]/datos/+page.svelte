@@ -31,7 +31,7 @@
 	let { data }: { data: PageData } = $props();
 
 	const ambiente = $derived(page.params.ambiente ?? 'dev');
-	// La pestaña, el formato, los filtros y el orden viven en la dirección (`?vista=documentos&formato=lista&org=…&tipo=…&estado=…&q=…
+	// La pestaña, el formato, los filtros y el orden viven en la dirección (`?vista=tipos&formato=lista&org=…&tipo=…&estado=…&q=…
 	// &orden=…`): al volver de una ficha siguen puestos, y la ficha los usa para sus flechas de anterior y siguiente. Sin `vista` se abre
 	// «Por tipo documental».
 	const inicial = filtrosDeUrl(page.url.searchParams);

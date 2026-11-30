@@ -233,14 +233,15 @@ export function formatoBytes(n: number): string {
 }
 
 // ── Filtros y orden de «Documentos», compartidos por la lista y por la ficha (para que las flechas de la ficha sigan el mismo orden) ──
-// Viajan en la dirección (`?vista=documentos&formato=lista&org=…&tipo=…&estado=…&q=…&orden=antiguos`): así la lista los conserva al
+// Viajan en la dirección (`?vista=tipos&formato=lista&org=…&tipo=…&estado=…&q=…&orden=antiguos`): así la lista los conserva al
 // regresar y la ficha sabe cuál es el anterior y el siguiente.
 
 export type EstadoTipo = '' | 'activo' | 'inactivo';
 /** Por la fecha de la extracción vigente (la que se ve en la lista); sin ella, por la de recepción. */
 export type OrdenFecha = 'recientes' | 'antiguos';
-/** Qué pestaña de «Datos» se ve. «Por tipo documental» es la de entrada (Moibe, 2026-11-20); «Documentos» va en la dirección
- *  (`?vista=documentos`) para que al volver de una ficha se regrese a la lista de donde se abrió. */
+/** Qué pestaña de «Datos» se ve. «Documentos» es la de entrada (Moibe, 2026-11-30; antes lo era «Por tipo documental»); la otra va
+ *  en la dirección (`?vista=tipos`) para que al volver de una ficha se regrese a la pestaña de donde se abrió. `?vista=documentos`, de
+ *  los enlaces de antes, sigue sirviendo. */
 export type VistaDatos = 'tipos' | 'documentos';
 /** Cómo se enseñan los documentos. «Amplio» (con los datos de cada uno) es el de entrada (Moibe, 2026-11-20); lista y mosaico van en la
  *  dirección (`?formato=lista`) para que al volver de una ficha se regrese a como se estaban viendo. */
@@ -259,7 +260,7 @@ export function filtrosDeUrl(sp: URLSearchParams): FiltrosDocumentos {
 	const estado = sp.get('estado');
 	const formato = sp.get('formato');
 	return {
-		vista: sp.get('vista') === 'documentos' ? 'documentos' : 'tipos',
+		vista: sp.get('vista') === 'tipos' ? 'tipos' : 'documentos',
 		formato: formato === 'lista' || formato === 'mosaico' ? formato : 'amplio',
 		org: sp.get('org') ?? '',
 		tipo: sp.get('tipo') ?? '',
@@ -272,7 +273,7 @@ export function filtrosDeUrl(sp: URLSearchParams): FiltrosDocumentos {
 /** `?org=…` con solo los filtros puestos (la vista, el formato y el orden, solo si no son los de siempre), o `''` si no hay ninguno. */
 export function consultaDe(f: FiltrosDocumentos): string {
 	const sp = new URLSearchParams();
-	if (f.vista === 'documentos') sp.set('vista', 'documentos');
+	if (f.vista === 'tipos') sp.set('vista', 'tipos');
 	if (f.formato !== 'amplio') sp.set('formato', f.formato);
 	if (f.org) sp.set('org', f.org);
 	if (f.tipo) sp.set('tipo', f.tipo);
