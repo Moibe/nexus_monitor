@@ -327,11 +327,11 @@
 		<div class="listado">
 			<div class="barra-herramientas">
 				<div class="pestanas" role="tablist">
-					<button type="button" role="tab" aria-selected={vista === 'tipos'} class:activa={vista === 'tipos'} onclick={() => (vista = 'tipos')} data-testid="vista-tipos">
-						Por tipo documental
-					</button>
 					<button type="button" role="tab" aria-selected={vista === 'documentos'} class:activa={vista === 'documentos'} onclick={() => (vista = 'documentos')} data-testid="vista-documentos">
 						Documentos
+					</button>
+					<button type="button" role="tab" aria-selected={vista === 'tipos'} class:activa={vista === 'tipos'} onclick={() => (vista = 'tipos')} data-testid="vista-tipos">
+						Por tipo documental
 					</button>
 				</div>
 				{#if vista === 'documentos'}
