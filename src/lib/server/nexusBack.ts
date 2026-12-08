@@ -77,6 +77,29 @@ export type CuentaCreada = {
 	rol: string | null;
 	organizacion: { guid: string; nombre: string | null } | null;
 	creadoEn: string | null;
+	/** Se dio de alta desde Monitor, a nombre de este superadmin (no la creó él desde la plataforma). */
+	desdeMonitor?: boolean;
+};
+
+/** Una organización activa, para darle un administrador desde Monitor. */
+export type OrganizacionActiva = { guid: string; nombre: string; codigo: string | null };
+
+/** Lo que pide `POST /admins-plataforma/cuentas`: una organización existente (`organizacion`) o el nombre de una nueva. */
+export type NuevaCuentaOrganizacion = {
+	email: string;
+	nombre: string;
+	apellidos: string;
+	organizacion: string | null;
+	organizacionNueva: string | null;
+	aNombreDe: string;
+	enviarCorreo: boolean;
+};
+
+export type CuentaCreadaDesdeMonitor = {
+	cuenta: { guid: string; email: string; nombre: string; apellidos: string; estado: EstadoAdmin };
+	organizacion: { guid: string; nombre: string; nueva: boolean };
+	correo: CorreoDeBienvenida;
+	contrasenaTemporal: string;
 };
 
 /** Una cuenta de organización vista antes de retirarla (`GET /admins-plataforma/cuentas/{guid}`). */
@@ -201,6 +224,13 @@ export const restablecerContrasena = (ambiente: Ambiente, guid: string, cuenta: 
 		'POST',
 		`/admins-plataforma/${cuenta ? 'cuentas/' : ''}${encodeURIComponent(guid)}/restablecer-contrasena`
 	);
+
+export const organizacionesActivas = (ambiente: Ambiente) =>
+	llamar<{ organizaciones: OrganizacionActiva[] }>(ambiente, 'GET', '/admins-plataforma/organizaciones');
+
+/** El administrador de una organización (existente o nueva), a nombre de un superadmin (Moibe, 2026-12-08). */
+export const crearCuentaOrganizacion = (ambiente: Ambiente, datos: NuevaCuentaOrganizacion) =>
+	llamar<CuentaCreadaDesdeMonitor>(ambiente, 'POST', '/admins-plataforma/cuentas', datos);
 
 export const verCuenta = (ambiente: Ambiente, guid: string) =>
 	llamar<CuentaOrganizacion>(ambiente, 'GET', `/admins-plataforma/cuentas/${encodeURIComponent(guid)}`);

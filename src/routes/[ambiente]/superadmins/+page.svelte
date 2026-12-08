@@ -9,7 +9,14 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { invalidateAll } from '$app/navigation';
 	import type { PageData } from './$types';
-	import type { AccesoAMostrar, AdminPlataforma, CuentaCreada, CuentaOrganizacion } from '$lib/server/nexusBack';
+	import type {
+		AccesoAMostrar,
+		AdminPlataforma,
+		CuentaCreada,
+		CuentaCreadaDesdeMonitor,
+		CuentaOrganizacion,
+		OrganizacionActiva
+	} from '$lib/server/nexusBack';
 	import { formatFecha } from '$lib/procesadores';
 	import ModalAcceso from '$lib/ModalAcceso.svelte';
 	import ModalRestablecer from '$lib/ModalRestablecer.svelte';
@@ -40,10 +47,99 @@
 		return (cuerpo?.message as string | undefined) ?? defecto;
 	}
 
+	// ── Qué se da de alta: un superadmin, o el administrador de una organización (Moibe, 2026-12-08) ──
+	//
+	// El de una organización va en una que ya existe o en una nueva, que nexus_back crea con él. Queda A NOMBRE de un superadmin (lo
+	// eligió Moibe: así sale bajo su fila); la bitácora de nexus_back dice que vino de Monitor.
+	type TipoAlta = 'superadmin' | 'organizacion';
+	let tipoAlta = $state<TipoAlta>('superadmin');
+	/** El valor del selector de organización que pide escribir el nombre de una nueva. */
+	const NUEVA = '__nueva__';
+	let organizacionElegida = $state('');
+	let nombreOrgNueva = $state('');
+	let aNombreDe = $state('');
+	let organizaciones = $state<OrganizacionActiva[] | null>(null);
+	let cargandoOrgs = $state(false);
+	let errorOrgs = $state<string | null>(null);
+
+	/** A nombre de quién puede quedar el alta: los superadmins que no están desactivados. */
+	let autores = $derived(data.administradores.filter((a) => a.estado !== 'inactivo'));
+	$effect(() => {
+		if (!autores.some((a) => a.guid === aNombreDe)) aNombreDe = autores[0]?.guid ?? '';
+	});
+
+	async function cargarOrganizaciones() {
+		cargandoOrgs = true;
+		errorOrgs = null;
+		try {
+			const r = await fetch(`/api/${data.ambiente}/organizaciones`);
+			if (!r.ok) {
+				errorOrgs = await mensajeDe(r, `Error ${r.status} al leer las organizaciones.`);
+				return;
+			}
+			organizaciones = ((await r.json()) as { organizaciones: OrganizacionActiva[] }).organizaciones;
+		} catch {
+			errorOrgs = 'No se pudo contactar a Monitor.';
+		} finally {
+			cargandoOrgs = false;
+		}
+	}
+
+	function elegirTipo(t: TipoAlta) {
+		tipoAlta = t;
+		errorCrear = null;
+		if (t === 'organizacion' && organizaciones === null && !cargandoOrgs) cargarOrganizaciones();
+	}
+
+	async function crearCuentaOrganizacion() {
+		const nueva = organizacionElegida === NUEVA;
+		const r = await fetch(`/api/${data.ambiente}/cuentas`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				email,
+				nombre,
+				apellidos,
+				organizacion: nueva ? null : organizacionElegida,
+				organizacionNueva: nueva ? nombreOrgNueva : null,
+				aNombreDe,
+				enviarCorreo
+			})
+		});
+		if (!r.ok) {
+			errorCrear = await mensajeDe(r, `Error ${r.status} al crear el admin.`);
+			return;
+		}
+		const d = (await r.json()) as CuentaCreadaDesdeMonitor;
+		acceso = {
+			titulo: d.organizacion.nueva ? `Organización «${d.organizacion.nombre}» y su admin creados` : `Admin de «${d.organizacion.nombre}» creado`,
+			datos: { administrador: d.cuenta, correo: d.correo, contrasenaTemporal: d.contrasenaTemporal }
+		};
+		abiertos.add(aNombreDe);
+		nombre = '';
+		apellidos = '';
+		email = '';
+		nombreOrgNueva = '';
+		organizacionElegida = '';
+		if (d.organizacion.nueva) organizaciones = null;
+		await invalidateAll();
+		if (organizaciones === null) cargarOrganizaciones();
+	}
+
 	async function crear(e: SubmitEvent) {
 		e.preventDefault();
 		creando = true;
 		errorCrear = null;
+		if (tipoAlta === 'organizacion') {
+			try {
+				await crearCuentaOrganizacion();
+			} catch {
+				errorCrear = 'No se pudo contactar a Monitor.';
+			} finally {
+				creando = false;
+			}
+			return;
+		}
 		try {
 			const r = await fetch(`/api/${data.ambiente}/superadmins`, {
 				method: 'POST',
@@ -331,7 +427,17 @@
 		<p class="error" data-testid="error-lista">{data.error}</p>
 	{:else}
 		<form class="nuevo" onsubmit={crear} data-testid="formulario-nuevo">
-			<h2>Nuevo superadmin</h2>
+			<div class="cabeza-form">
+				<h2>{tipoAlta === 'superadmin' ? 'Nuevo superadmin' : 'Nuevo admin de organización'}</h2>
+				<div class="tipo-alta" role="tablist" aria-label="Qué cuenta crear">
+					<button type="button" role="tab" aria-selected={tipoAlta === 'superadmin'} class:activa={tipoAlta === 'superadmin'} disabled={creando} onclick={() => elegirTipo('superadmin')} data-testid="alta-superadmin">
+						Superadmin
+					</button>
+					<button type="button" role="tab" aria-selected={tipoAlta === 'organizacion'} class:activa={tipoAlta === 'organizacion'} disabled={creando} onclick={() => elegirTipo('organizacion')} data-testid="alta-organizacion">
+						Admin de organización
+					</button>
+				</div>
+			</div>
 			<div class="campos">
 				<label>
 					Nombre
@@ -345,7 +451,39 @@
 					Correo
 					<input type="email" data-testid="campo-email" bind:value={email} required maxlength={200} autocomplete="off" disabled={creando} />
 				</label>
+				{#if tipoAlta === 'organizacion'}
+					<label class:ancho={organizacionElegida !== NUEVA}>
+						Organización
+						<select data-testid="campo-organizacion" bind:value={organizacionElegida} required disabled={creando || cargandoOrgs || organizaciones === null}>
+							<option value="" disabled>{cargandoOrgs ? 'Cargando organizaciones…' : 'Elige una organización'}</option>
+							{#each organizaciones ?? [] as o (o.guid)}
+								<option value={o.guid}>{o.nombre}{o.codigo ? ` · ${o.codigo}` : ''}</option>
+							{/each}
+							<option value={NUEVA}>＋ Organización nueva…</option>
+						</select>
+					</label>
+					{#if organizacionElegida === NUEVA}
+						<label>
+							Nombre de la organización nueva
+							<input type="text" data-testid="campo-organizacion-nueva" bind:value={nombreOrgNueva} required maxlength={200} autocomplete="off" disabled={creando} />
+						</label>
+					{/if}
+					<label class="ancho">
+						A nombre de (saldrá entre las cuentas que creó)
+						<select data-testid="campo-a-nombre-de" bind:value={aNombreDe} required disabled={creando || autores.length === 0}>
+							{#each autores as a (a.guid)}
+								<option value={a.guid}>{a.nombre} {a.apellidos} · {a.email}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 			</div>
+			{#if tipoAlta === 'organizacion' && errorOrgs}
+				<p class="error" data-testid="error-organizaciones">
+					{errorOrgs}
+					<button type="button" class="reintentar" onclick={cargarOrganizaciones}>Reintentar</button>
+				</p>
+			{/if}
 			<label class="casilla">
 				<input type="checkbox" data-testid="campo-enviar-correo" bind:checked={enviarCorreo} disabled={creando} />
 				Mandarle el correo de bienvenida con sus accesos
@@ -354,9 +492,15 @@
 				<p class="error" data-testid="error-crear">{errorCrear}</p>
 			{/if}
 			<div class="acciones-form">
-				<button type="submit" class="btn-crear" data-testid="crear-superadmin" disabled={creando}>
-					{creando ? 'Creando…' : 'Crear superadmin'}
-				</button>
+				{#if tipoAlta === 'superadmin'}
+					<button type="submit" class="btn-crear" data-testid="crear-superadmin" disabled={creando}>
+						{creando ? 'Creando…' : 'Crear superadmin'}
+					</button>
+				{:else}
+					<button type="submit" class="btn-crear" data-testid="crear-admin-organizacion" disabled={creando || autores.length === 0}>
+						{creando ? 'Creando…' : organizacionElegida === NUEVA ? 'Crear organización y admin' : 'Crear admin'}
+					</button>
+				{/if}
 			</div>
 		</form>
 
@@ -490,7 +634,12 @@
 															<td>
 																<span class="estado {c.estado}" title={AYUDA_ESTADO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</span>
 															</td>
-															<td>{c.creadoEn ? formatFecha(c.creadoEn) : '—'}</td>
+															<td>
+																{c.creadoEn ? formatFecha(c.creadoEn) : '—'}
+																{#if c.desdeMonitor}
+																	<span class="desde-monitor" title="Se dio de alta desde Monitor, a nombre de este superadmin.">desde Monitor</span>
+																{/if}
+															</td>
 															<td class="col-accion">
 																{#if sePuedeRestablecer(c)}
 																	<button
@@ -637,10 +786,74 @@
 		padding: 1.25rem;
 	}
 
+	.cabeza-form {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+		margin-bottom: 1rem;
+	}
+
 	.nuevo h2 {
-		margin: 0 0 1rem;
+		margin: 0;
 		font-size: 0.875rem;
 		font-weight: 500;
+	}
+
+	/* Qué cuenta crear: el mismo molde que las pestañas de «Datos». */
+	.tipo-alta {
+		display: inline-flex;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		background: var(--muted);
+		border-radius: var(--radius-lg);
+	}
+
+	.tipo-alta button {
+		height: 1.85rem;
+		padding: 0 0.85rem;
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--muted-foreground);
+		background: none;
+		border: none;
+		border-radius: var(--radius-md);
+		cursor: pointer;
+	}
+
+	.tipo-alta button.activa {
+		color: var(--foreground);
+		background: var(--card);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+	}
+
+	.tipo-alta button:disabled {
+		cursor: not-allowed;
+	}
+
+	.reintentar {
+		margin-left: 0.5rem;
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: inherit;
+		background: none;
+		border: none;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.desde-monitor {
+		display: inline-block;
+		margin-left: 0.4rem;
+		padding: 0.05rem 0.4rem;
+		font-size: 0.6875rem;
+		color: var(--muted-foreground);
+		background: var(--muted);
+		border-radius: var(--radius-sm, 0.25rem);
+		white-space: nowrap;
 	}
 
 	.campos {
@@ -662,7 +875,8 @@
 		grid-column: 1 / -1;
 	}
 
-	.campos input {
+	.campos input,
+	.campos select {
 		box-sizing: border-box;
 		height: 2.25rem;
 		font: inherit;
@@ -677,13 +891,15 @@
 			box-shadow 0.15s ease;
 	}
 
-	.campos input:focus {
+	.campos input:focus,
+	.campos select:focus {
 		outline: none;
 		border-color: var(--ring);
 		box-shadow: var(--ring-sombra);
 	}
 
-	.campos input:disabled {
+	.campos input:disabled,
+	.campos select:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
