@@ -16,6 +16,8 @@ export type OrgBusqueda = {
 	reusadas: number;
 	utiles: number;
 	noUtiles: number;
+	/** NEX-636: los «No» por motivo (`sinMotivo`: los que no dijeron por qué). Un back sin la migración 0026 no lo manda. */
+	motivosNo?: MotivosNo;
 	personas: number;
 	msPromedio: number | null;
 	tokensEntrada: number;
@@ -37,6 +39,7 @@ export type PanoramaBusqueda = {
 		reusadas: number;
 		utiles: number;
 		noUtiles: number;
+		motivosNo?: MotivosNo;
 		tokensEntrada: number;
 		tokensSalida: number;
 		costoUsd: number;
@@ -76,6 +79,25 @@ export function duracion(ms: number | null): string {
 /** Qué parte de `de` es `parte`, en por ciento sin decimales; «—» si no hay de qué. */
 export function porcentaje(parte: number, de: number): string {
 	return de > 0 ? `${Math.round((parte / de) * 100)} %` : '—';
+}
+
+/** NEX-636: por qué no sirvió una respuesta, como lo eligió quien preguntó (opciones fijas: son los mismos códigos del back). */
+export type MotivosNo = Partial<Record<'no_entendio' | 'dato_incorrecto' | 'faltan_datos' | 'otro' | 'sinMotivo', number>>;
+
+export const ETIQUETA_MOTIVO_NO: [keyof MotivosNo, string][] = [
+	['no_entendio', 'No entendió la pregunta'],
+	['dato_incorrecto', 'El dato está mal'],
+	['faltan_datos', 'Faltan resultados'],
+	['otro', 'Otra cosa'],
+	['sinMotivo', 'Sin decir por qué']
+];
+
+/** «No entendió la pregunta: 2 · Sin decir por qué: 1», solo con los que tienen algo; vacío si no hay «No» o el back no los manda. */
+export function textoDeMotivos(m: MotivosNo | undefined): string {
+	if (!m) return '';
+	return ETIQUETA_MOTIVO_NO.filter(([k]) => (m[k] ?? 0) > 0)
+		.map(([k, etq]) => `${etq}: ${entero(m[k] ?? 0)}`)
+		.join(' · ');
 }
 
 /** Cómo se dice cada resultado en el desglose. */

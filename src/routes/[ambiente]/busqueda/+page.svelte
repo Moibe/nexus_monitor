@@ -4,7 +4,7 @@
 	// precios de lista del back). Solo números: el texto de las preguntas no sale de nexus_back, así que no hay nada que enmascarar.
 	import { page } from '$app/state';
 	import { formatFecha } from '$lib/procesadores';
-	import { ETIQUETA_RESULTADO, PERIODOS, dolares, duracion, entero, porcentaje } from '$lib/busqueda';
+	import { ETIQUETA_MOTIVO_NO, ETIQUETA_RESULTADO, PERIODOS, dolares, duracion, entero, porcentaje, textoDeMotivos } from '$lib/busqueda';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -99,7 +99,7 @@
 									<td class="num" class:mal={o.fallidas > 0}>{entero(o.fallidas)}</td>
 									<td class="num" class:aviso={o.topadas > 0}>{entero(o.topadas)}</td>
 									<td class="num">{entero(o.reusadas)}</td>
-									<td class="num">{entero(o.utiles)} / {entero(o.noUtiles)}</td>
+									<td class="num" title={textoDeMotivos(o.motivosNo) || undefined}>{entero(o.utiles)} / {entero(o.noUtiles)}</td>
 									<td class="num">{entero(o.personas)}</td>
 									<td class="num">{duracion(o.msPromedio)}</td>
 									<td class="num">{dolares(o.costoUsd)}</td>
@@ -117,6 +117,16 @@
 			<div class="desglose" data-testid="desglose">
 				{#each desglose as [resultado, n] (resultado)}
 					<span class="chip">{ETIQUETA_RESULTADO[resultado] ?? resultado}: <strong>{entero(n)}</strong></span>
+				{/each}
+			</div>
+		{/if}
+
+		{#if t.motivosNo && t.noUtiles > 0}
+			<!-- NEX-636: por qué no sirvieron, como lo eligió quien preguntó (opcional; opciones fijas, así que solo números). -->
+			<div class="desglose" data-testid="motivos-no">
+				<span class="chip-etq">«No me sirvió», por qué:</span>
+				{#each ETIQUETA_MOTIVO_NO as [codigo, etiqueta] (codigo)}
+					<span class="chip">{etiqueta}: <strong>{entero(t.motivosNo[codigo] ?? 0)}</strong></span>
 				{/each}
 			</div>
 		{/if}
@@ -339,6 +349,12 @@
 		background: var(--muted);
 		border-radius: var(--radius-md);
 		padding: 0.25rem 0.6rem;
+	}
+
+	.chip-etq {
+		font-size: 0.75rem;
+		color: var(--muted-foreground);
+		align-self: center;
 	}
 
 	.chip strong {
