@@ -5,11 +5,21 @@ import { ErrorNexusBack } from '$lib/server/nexusBack';
  * (un correo repetido, el último administrador que no se puede retirar) pasa tal cual con su código; lo demás —la llave, la red,
  * una ruta que ese back todavía no tiene— se traduce a lo que quien opera tiene que hacer.
  */
+/** nexus_back no conoce la ruta: 404 «Not Found», o 405 «Method Not Allowed» si la ruta se confunde con otra que tiene otro método. */
+export function leFaltaLaVersion(e: unknown): boolean {
+	return e instanceof ErrorNexusBack && ((e.status === 404 && e.message === 'Not Found') || (e.status === 405 && e.message === 'Method Not Allowed'));
+}
+
 export function describirErrorSuperadmins(e: unknown): { status: number; message: string } {
 	if (e instanceof ErrorNexusBack) {
 		if (e.status === 401) return { status: 502, message: 'nexus_back rechazó la llave de ese ambiente: no coincide con la suya.' };
 		if (e.status === 404 && e.message === 'Not Found') {
 			return { status: 502, message: 'Ese nexus_back no tiene /admins-plataforma. ¿La URL del ambiente apunta a donde crees?' };
+		}
+		// Una ruta que ese back todavía no tiene y que se parece a otra que sí (`POST /cuentas` contra `DELETE /{guid}`): FastAPI contesta
+		// 405, no 404. Pasó en staging el 2026-12-10 con «crear admin de organización».
+		if (leFaltaLaVersion(e)) {
+			return { status: 502, message: 'El nexus_back de este ambiente todavía no tiene esta función: le falta la versión nueva (hay que promoverlo).' };
 		}
 		if (e.status >= 500) return { status: 502, message: 'nexus_back no pudo completar la operación (revisa su log).' };
 		return { status: e.status, message: e.message };

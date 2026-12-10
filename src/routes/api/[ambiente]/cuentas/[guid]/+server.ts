@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
-import { ErrorNexusBack, retirarCuenta, verCuenta } from '$lib/server/nexusBack';
+import { retirarCuenta, verCuenta } from '$lib/server/nexusBack';
 import { ambienteDeParams } from '$lib/server/ambientes';
-import { describirErrorSuperadmins } from '$lib/server/errores';
+import { describirErrorSuperadmins, leFaltaLaVersion } from '$lib/server/errores';
 import type { RequestHandler } from './$types';
 
 // Las cuentas de ORGANIZACIÓN que aparecen bajo cada superadmin (Moibe, 2026-11-20). GET dice, antes de retirarla, de qué
@@ -10,7 +10,7 @@ import type { RequestHandler } from './$types';
 
 function fallo(ambiente: string, e: unknown): never {
 	console.error('[cuentas]', ambiente, e instanceof Error ? e.message : e);
-	if (e instanceof ErrorNexusBack && e.status === 404 && e.message === 'Not Found') {
+	if (leFaltaLaVersion(e)) {
 		throw error(502, 'El nexus_back de este ambiente todavía no sabe retirar cuentas de organización: le falta la versión nueva.');
 	}
 	const { status, message } = describirErrorSuperadmins(e);

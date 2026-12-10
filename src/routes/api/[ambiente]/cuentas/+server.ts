@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
-import { crearCuentaOrganizacion, ErrorNexusBack } from '$lib/server/nexusBack';
+import { crearCuentaOrganizacion } from '$lib/server/nexusBack';
 import { ambienteDeParams } from '$lib/server/ambientes';
-import { describirErrorSuperadmins } from '$lib/server/errores';
+import { describirErrorSuperadmins, leFaltaLaVersion } from '$lib/server/errores';
 import type { RequestHandler } from './$types';
 
 // Crea el administrador de una organización, en una que ya existe o en una nueva que se crea con él (Moibe, 2026-12-08: «desde aquí
@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		return json(creada, { status: 201 });
 	} catch (e) {
 		console.error('[cuentas]', ambiente, e instanceof Error ? e.message : e);
-		if (e instanceof ErrorNexusBack && e.status === 404 && e.message === 'Not Found') {
+		if (leFaltaLaVersion(e)) {
 			throw error(502, 'El nexus_back de este ambiente todavía no sabe crear admins de organización: le falta la versión nueva.');
 		}
 		const { status, message } = describirErrorSuperadmins(e);

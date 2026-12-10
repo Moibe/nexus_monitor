@@ -5,7 +5,7 @@
 	//
 	// ⚠️ Sin protección extra (decisión del usuario, 2026-10-20): Monitor no tiene login y estas acciones solo piden la llave de servicio
 	// que Monitor ya trae. Por eso arriba se dice a qué nexus_back se está hablando: crear una cuenta en el ambiente equivocado no se nota.
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { invalidateAll } from '$app/navigation';
 	import type { PageData } from './$types';
@@ -69,21 +69,43 @@
 	});
 
 	async function cargarOrganizaciones() {
+		// Lo que llegue tarde de otro ambiente (se cambió de pestaña mientras se leía) se tira: cada ambiente tiene sus organizaciones.
+		const amb = data.ambiente;
 		cargandoOrgs = true;
 		errorOrgs = null;
 		try {
-			const r = await fetch(`/api/${data.ambiente}/organizaciones`);
+			const r = await fetch(`/api/${amb}/organizaciones`);
+			if (data.ambiente !== amb) return;
 			if (!r.ok) {
 				errorOrgs = await mensajeDe(r, `Error ${r.status} al leer las organizaciones.`);
 				return;
 			}
-			organizaciones = ((await r.json()) as { organizaciones: OrganizacionActiva[] }).organizaciones;
+			const leidas = ((await r.json()) as { organizaciones: OrganizacionActiva[] }).organizaciones;
+			if (data.ambiente === amb) organizaciones = leidas;
 		} catch {
-			errorOrgs = 'No se pudo contactar a Monitor.';
+			if (data.ambiente === amb) errorOrgs = 'No se pudo contactar a Monitor.';
 		} finally {
-			cargandoOrgs = false;
+			if (data.ambiente === amb) cargandoOrgs = false;
 		}
 	}
+
+	// Pasar de Dev a Staging (o a Producción) reusa esta página tal cual: la lista de organizaciones del ambiente anterior no sirve
+	// en el nuevo y se vuelve a leer. Antes se quedaba la de Dev y en Staging no aparecían las suyas (Moibe, 2026-12-10: «Pruebas»).
+	let ambienteVisto = untrack(() => data.ambiente);
+	$effect(() => {
+		const amb = data.ambiente;
+		untrack(() => {
+			if (amb === ambienteVisto) return;
+			ambienteVisto = amb;
+			organizaciones = null;
+			organizacionElegida = '';
+			nombreOrgNueva = '';
+			errorOrgs = null;
+			errorCrear = null;
+			cargandoOrgs = false;
+			if (tipoAlta === 'organizacion') cargarOrganizaciones();
+		});
+	});
 
 	function elegirTipo(t: TipoAlta) {
 		tipoAlta = t;
