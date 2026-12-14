@@ -75,12 +75,14 @@ export const ROLES: Rol[] = [
 //   todos       → cualquiera que pertenezca a una organización: lee y opera el pipeline (`aislamiento.exigir`)
 //   administran → `roles.PUEDEN_ADMINISTRAR`: configurar lo que un tercero usa y lo que define cómo se procesa
 //   organizan   → `roles.PUEDEN_ORGANIZAR` y `roles.PUEDEN_DESCARTAR` (hoy son el mismo conjunto): mover el trabajo
+//   deciden     → `roles.PUEDEN_DECIDIR`: decidir el resultado final de una ejecución (HU 7 de HITL)
 //   soloAdmin   → el administrador de la organización, y nadie más de ella
 //   ninguno     → ningún rol de una organización: solo el administrador de plataforma
 export const QUIENES = {
 	todos: ['ADMIN', 'SUPERVISOR', 'ANALISTA', 'OPERADOR', 'COMPLIANCE_OFFICER', 'AUDITOR', 'VIEWER'],
 	administran: ['ADMIN', 'SUPERVISOR'],
 	organizan: ['ADMIN', 'SUPERVISOR', 'ANALISTA', 'OPERADOR'],
+	deciden: ['ADMIN', 'SUPERVISOR', 'ANALISTA'],
 	soloAdmin: ['ADMIN'],
 	ninguno: []
 } as const satisfies Record<string, readonly RolCodigo[]>;
@@ -236,6 +238,14 @@ export const CAPACIDADES: Capacidad[] = [
 		quienes: 'organizan',
 		estado: 'propuesta',
 		decide: 'back: roles.PUEDEN_ORGANIZAR · front: permisos.ts'
+	},
+	{
+		grupo: 'acciones',
+		nombre: 'Decidir el resultado final de una ejecución',
+		detalle: 'Cuando el proceso termina en una salida que requiere decisión humana, o al cuestionar un resultado.',
+		quienes: 'deciden',
+		estado: 'propuesta',
+		decide: 'back: roles.PUEDEN_DECIDIR · front: permisos.ts'
 	},
 	{
 		grupo: 'acciones',
