@@ -51,6 +51,12 @@
       icono: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M21 21l-4.35-4.35']
     },
     {
+      // Un enchufe: las APIs de terceros de cada organización (NEX-661).
+      href: '/conectores',
+      etiqueta: 'Conectores',
+      icono: ['M12 22v-5', 'M9 8V2', 'M15 8V2', 'M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z']
+    },
+    {
       // Un candado: quién puede entrar a qué.
       href: '/roles',
       etiqueta: 'Roles',

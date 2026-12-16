@@ -2,6 +2,7 @@ import { configDe } from '$lib/server/ambientes';
 import type { Ambiente } from '$lib/ambientes';
 import type { Ficha, Panorama } from '$lib/datos';
 import type { PanoramaBusqueda } from '$lib/busqueda';
+import type { PanoramaConectores } from '$lib/conectores';
 
 // Monitor NO se conecta a SQL Server: le pregunta a nexus_back, que es quien
 // tiene las credenciales, el driver ODBC y la relación con el DBA. Así esas
@@ -199,6 +200,11 @@ export const panoramaDatos = (ambiente: Ambiente) => llamar<Panorama>(ambiente, 
 // No trae el texto de ninguna pregunta, así que no hay nada que enmascarar en producción.
 export const panoramaBusqueda = (ambiente: Ambiente, dias: number) =>
 	llamar<PanoramaBusqueda>(ambiente, 'GET', `/monitor-busqueda/?dias=${encodeURIComponent(String(dias))}`);
+
+// ─── Conectores (sección «Conectores», NEX-661) ─────────────────────────────
+// `GET /monitor-conectores/` de nexus_back: solo llave de servicio. Qué conectores tiene cada organización, cuántas llamadas hicieron y cuántas fallaron;
+// nunca la credencial ni los parámetros de una llamada.
+export const panoramaConectores = (ambiente: Ambiente) => llamar<PanoramaConectores>(ambiente, 'GET', '/monitor-conectores/');
 
 export const fichaDatos = (ambiente: Ambiente, documentoId: string) =>
 	llamar<Ficha>(ambiente, 'GET', `/monitor-datos/${encodeURIComponent(documentoId)}`);
