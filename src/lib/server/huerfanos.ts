@@ -7,9 +7,9 @@ import { idCorto, type Procesador } from '$lib/procesadores';
 // `limpiar_procesadores_huerfanos.py` en una terminal del servidor del back; las reglas son las de su
 // `servicios/procesadores_huerfanos.py`, copiadas aquí.
 //
-// La diferencia, y la razón de que esto viva en Monitor: el proyecto de Google es UNO para dev, staging y prod,
+// La diferencia, y la razón de que esto viva en Monitor: el proyecto de Google es UNO para todos los ambientes,
 // pero cada back solo conoce los tipos de SU almacén. Un procesador sin dueño en dev puede tenerlo en prod. El
-// script lo esquivaba con un corte por fecha; aquí se le pregunta a los TRES backs (`GET /duenos-procesadores/`)
+// script lo esquivaba con un corte por fecha; aquí se le pregunta a TODOS los backs (`GET /duenos-procesadores/`)
 // y solo es huérfano lo que no tiene dueño en ninguno. Si un ambiente no contesta, no se clasifica NADA: con un
 // ambiente a ciegas, cualquier "huérfano" podría ser suyo.
 
@@ -42,7 +42,7 @@ export class AmbienteSinRespuesta extends Error {
 
 	constructor(fallas: { ambiente: Ambiente; motivo: string }[]) {
 		super(
-			'No se puede saber qué es huérfano sin preguntarle a los tres ambientes. Faltó: ' +
+			'No se puede saber qué es huérfano sin preguntarle a todos los ambientes. Faltó: ' +
 				fallas.map((f) => `${f.ambiente} (${f.motivo})`).join('; ') +
 				'.'
 		);
@@ -68,7 +68,7 @@ const resumir = (p: Procesador): ProcesadorResumido => ({
 	createTime: p.createTime
 });
 
-/** Lista Google, junta lo de los tres ambientes y reparte. Lanza `AmbienteSinRespuesta` si alguno no contestó. */
+/** Lista Google, junta lo de todos los ambientes y reparte. Lanza `AmbienteSinRespuesta` si alguno no contestó. */
 export async function repartirProcesadores(): Promise<Reparto> {
 	const [procesadores, ...respuestas] = await Promise.all([
 		listarProcesadores(),

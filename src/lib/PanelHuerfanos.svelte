@@ -1,6 +1,6 @@
 <script lang="ts">
 	// La limpieza de procesadores huérfanos, en pantalla. Buscar es de solo lectura (listar en Google no cobra) y se hace
-	// a pedido, no al cargar la página: le pregunta a los tres nexus_back y no hace falta cada vez que se mira la lista.
+	// a pedido, no al cargar la página: le pregunta a todos los nexus_back y no hace falta cada vez que se mira la lista.
 	import { SvelteSet } from 'svelte/reactivity';
 	import { formatFecha } from '$lib/procesadores';
 	import ModalBorrarHuerfanos from '$lib/ModalBorrarHuerfanos.svelte';
@@ -99,7 +99,7 @@
 		<div>
 			<h2>Huérfanos</h2>
 			<p class="explica">
-				Procesadores <code>biblioratum--</code> (o <code>nexusdoc--</code>, los de antes) que ningún tipo documental señala en <strong>ninguno</strong> de los tres ambientes, y
+				Procesadores <code>biblioratum--</code> (o <code>nexusdoc--</code>, los de antes) que ningún tipo documental señala en <strong>ningún</strong> ambiente, y
 				clasificadores de organizaciones que ya no existen.
 			</p>
 		</div>

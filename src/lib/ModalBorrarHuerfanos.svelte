@@ -47,7 +47,7 @@
 
 			<p class="advertencia">
 				Es <strong>irreversible</strong>: se va cada procesador con su dataset y su esquema. Antes de borrar, Monitor vuelve a
-				preguntarle a los tres ambientes y se salta cualquiera que haya dejado de ser huérfano.
+				preguntarle a todos los ambientes y se salta cualquiera que haya dejado de ser huérfano.
 			</p>
 
 			<label class="campo">

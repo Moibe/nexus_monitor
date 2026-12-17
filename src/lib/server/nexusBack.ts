@@ -11,7 +11,7 @@ import type { PanoramaConectores } from '$lib/conectores';
 //
 // TODO lo de aquí recibe `ambiente` como primer parámetro, y no se queda con
 // ninguna config en una constante de módulo. Esa es la diferencia que hace
-// posible atender los tres ambientes desde UN proceso: la configuración se
+// posible atender todos los ambientes desde UN proceso: la configuración se
 // resuelve por petición, según a cuál le pidieron hablar.
 
 export type TablaViva = {

@@ -4,7 +4,7 @@ import type { Ficha, Panorama } from '$lib/datos';
 // Los datos extraídos son datos de CLIENTES (una INE trae nombre, CURP y domicilio). Hasta la sección «Datos» Monitor solo enseñaba
 // metadatos; desde el 2026-11-11 enseña valores, con esta regla (decisión tomada al construirla, a juicio, por encargo de Moibe):
 //
-//   dev y staging: completos (son datos de prueba);
+//   dev, test y staging: completos (son datos de prueba);
 //   producción:    enmascarados AQUÍ, en el servidor de Monitor, antes de que salgan al navegador. Se ve qué campos salieron, su
 //                  confianza y qué faltó, pero no el valor: `JUAN PÉREZ` llega como `J•••••••••`.
 //

@@ -11,7 +11,7 @@
 </script>
 
 <!-- La barra de Biblioratum (`TopBar.svelte`): blanca, pegada arriba, con una línea abajo, 64 px de alto y la marca a la
-     izquierda. Los «ítems» de su navegación son aquí los tres ambientes. -->
+     izquierda. Los «ítems» de su navegación son aquí los ambientes. -->
 <header class="topnav">
   <a href="/" class="brand" aria-label="Inicio">
     <span class="brand-mark" aria-hidden="true">
@@ -111,15 +111,19 @@
   }
 
   /* El seleccionado va relleno, como el ítem activo de Biblioratum. Cada ambiente con su color, y SOLO cuando está
-     seleccionado: si los tres fueran de color siempre, la barra sería un semáforo y el que importa —en cuál estoy
+     seleccionado: si todos fueran de color siempre, la barra sería un semáforo y el que importa —en cuál estoy
      parado— dejaría de saltar a la vista. Los colores son los de los chips de ambiente de webhook-central-ui
-     (Moibe, 2026-11-08): dev azul, staging ámbar #d97706 y producción verde #059669. */
+     (Moibe, 2026-11-08): dev azul, test magenta #a21caf, staging ámbar #d97706 y producción verde #059669. */
   .ambiente[aria-current='page'] {
     color: var(--primary-foreground);
   }
 
   .ambiente.dev[aria-current='page'] {
     background: var(--primary);
+  }
+
+  .ambiente.test[aria-current='page'] {
+    background: #a21caf;
   }
 
   .ambiente.staging[aria-current='page'] {

@@ -10,7 +10,7 @@ export function ambienteDeParams(valor: string | undefined): Ambiente {
 }
 
 // A qué nexus_back le habla cada ambiente, y con qué llave. Cada uno tiene su
-// propia base de datos (IA_Nexus_Dev / _Staging / IA_Nexus), así que la llave
+// propia base de datos (IA_Nexus_Dev / _Test / _Staging / IA_Nexus), así que la llave
 // también es distinta: la de un back no abre otro.
 //
 // SIN FALLBACK a propósito. Es tentador dejar que, si falta la config de un
@@ -19,6 +19,7 @@ export function ambienteDeParams(valor: string | undefined): Ambiente {
 // con producción sin que nadie se entere. Si falta, falta, y se dice cuál.
 const VARIABLES: Record<Ambiente, { url: string; key: string }> = {
 	dev: { url: 'NEXUS_DEV_URL', key: 'NEXUS_DEV_KEY' },
+	test: { url: 'NEXUS_TEST_URL', key: 'NEXUS_TEST_KEY' },
 	staging: { url: 'NEXUS_STAGING_URL', key: 'NEXUS_STAGING_KEY' },
 	prod: { url: 'NEXUS_PROD_URL', key: 'NEXUS_PROD_KEY' }
 };

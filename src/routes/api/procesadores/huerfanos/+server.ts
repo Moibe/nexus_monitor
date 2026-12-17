@@ -4,7 +4,7 @@ import { eliminarProcesador } from '$lib/server/docai';
 import { describirError } from '$lib/server/errores';
 import type { RequestHandler } from './$types';
 
-// Document AI es uno para todos los ambientes, así que esta ruta tampoco cuelga de uno: le pregunta a los tres.
+// Document AI es uno para todos los ambientes, así que esta ruta tampoco cuelga de uno: le pregunta a todos.
 
 export const GET: RequestHandler = async () => {
 	try {

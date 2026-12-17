@@ -1,4 +1,4 @@
-// Los tres ambientes de Nexus. Este módulo es UNIVERSAL: solo el catálogo, sin
+// Los ambientes de Nexus, en el orden en que avanza un cambio. Este módulo es UNIVERSAL: solo el catálogo, sin
 // una sola credencial (esas viven en `lib/server/ambientes.ts`).
 //
 // El ambiente viaja en la URL (`/prod/tablas`) y no en una cookie a propósito:
@@ -7,7 +7,7 @@
 // note. En una app que borra procesadores y retira superadmins, eso importa
 // más que ahorrarse un segmento de ruta.
 
-export type Ambiente = 'dev' | 'staging' | 'prod';
+export type Ambiente = 'dev' | 'test' | 'staging' | 'prod';
 
 export type DefinicionAmbiente = {
 	id: Ambiente;
@@ -22,6 +22,7 @@ export type DefinicionAmbiente = {
 
 export const AMBIENTES: DefinicionAmbiente[] = [
 	{ id: 'dev', etiqueta: 'Dev', declaraSer: 'dev', base: 'IA_Nexus_Dev' },
+	{ id: 'test', etiqueta: 'Test', declaraSer: 'test', base: 'IA_Nexus_Test' },
 	{ id: 'staging', etiqueta: 'Staging', declaraSer: 'staging', base: 'IA_Nexus_Staging' },
 	{ id: 'prod', etiqueta: 'Producción', declaraSer: 'produccion', base: 'IA_Nexus' }
 ];
