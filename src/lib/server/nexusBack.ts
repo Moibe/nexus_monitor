@@ -82,6 +82,20 @@ export type CuentaCreada = {
 	desdeMonitor?: boolean;
 };
 
+/**
+ * Un superadmin que ya se retiró y dio de alta alguna cuenta (Moibe, 2026-12-18): retirarlo no toca esas cuentas, y así se siguen viendo,
+ * con sus botones. Solo para mostrarlo: ya no entra ni existe para el resto del sistema.
+ */
+export type AdminRetirado = {
+	guid: string;
+	email: string;
+	nombre: string;
+	apellidos: string;
+	retiradoEn: string | null;
+	motivo: string | null;
+	creados: CuentaCreada[];
+};
+
 /** Una organización activa, para darle un administrador desde Monitor. */
 export type OrganizacionActiva = { guid: string; nombre: string; codigo: string | null };
 
@@ -210,7 +224,8 @@ export const fichaDatos = (ambiente: Ambiente, documentoId: string) =>
 	llamar<Ficha>(ambiente, 'GET', `/monitor-datos/${encodeURIComponent(documentoId)}`);
 
 export const listarAdmins = (ambiente: Ambiente) =>
-	llamar<{ total: number; administradores: AdminPlataforma[] }>(ambiente, 'GET', '/admins-plataforma/');
+	// `retirados` falta en un nexus_back anterior al 2026-12-18.
+	llamar<{ total: number; administradores: AdminPlataforma[]; retirados?: AdminRetirado[] }>(ambiente, 'GET', '/admins-plataforma/');
 
 export const crearAdmin = (
 	ambiente: Ambiente,

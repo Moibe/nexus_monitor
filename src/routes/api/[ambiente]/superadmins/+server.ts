@@ -9,8 +9,8 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ params }) => {
 	const ambiente = ambienteDeParams(params.ambiente);
 	try {
-		const { total, administradores } = await listarAdmins(ambiente);
-		return json({ total, administradores, destino: destinoDeNexusBack(ambiente) });
+		const { total, administradores, retirados } = await listarAdmins(ambiente);
+		return json({ total, administradores, retirados: retirados ?? [], destino: destinoDeNexusBack(ambiente) });
 	} catch (e) {
 		console.error('[superadmins]', ambiente, e);
 		const { status, message } = describirErrorSuperadmins(e);

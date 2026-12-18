@@ -424,7 +424,7 @@
 	const rolDe = (rol: string | null) => (rol ? (ETIQUETA_ROL[rol] ?? rol) : '—');
 
 	/** Cuántos administradores creó (de organización o de plataforma; otros roles no cuentan). */
-	const adminsCreados = (a: AdminPlataforma) =>
+	const adminsCreados = (a: { creados?: CuentaCreada[] }) =>
 		(a.creados ?? []).filter((c) => c.rol === 'ADMIN' || c.rol === 'ADMIN_PLATAFORMA').length;
 </script>
 
@@ -634,63 +634,7 @@
 										{:else if a.creados.length === 0}
 											<p class="nota">No ha creado ninguna cuenta.</p>
 										{:else}
-											<table class="tabla-creados">
-												<thead>
-													<tr>
-														<th>Nombre</th>
-														<th>Correo</th>
-														<th>Rol</th>
-														<th>Organización</th>
-														<th>Estado</th>
-														<th>Creado</th>
-														<th class="col-accion"><span class="sr-only">Acciones</span></th>
-													</tr>
-												</thead>
-												<tbody>
-													{#each a.creados as c (c.guid)}
-														<tr data-testid="cuenta-creada" data-email={c.email}>
-															<td>{c.nombre ? `${c.nombre} ${c.apellidos ?? ''}` : '—'}</td>
-															<td>{#if c.email}<code class="correo">{c.email}</code>{:else}—{/if}</td>
-															<td>{rolDe(c.rol)}</td>
-															<td>{c.organizacion ? (c.organizacion.nombre ?? 'Ya no existe') : '—'}</td>
-															<td>
-																<span class="estado {c.estado}" title={AYUDA_ESTADO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</span>
-															</td>
-															<td>
-																{c.creadoEn ? formatFecha(c.creadoEn) : '—'}
-																{#if c.desdeMonitor}
-																	<span class="desde-monitor" title="Se dio de alta desde Monitor, a nombre de este superadmin.">desde Monitor</span>
-																{/if}
-															</td>
-															<td class="col-accion">
-																{#if sePuedeRestablecer(c)}
-																	<button
-																		type="button"
-																		class="regenerar"
-																		data-testid="restablecer-cuenta"
-																		title="Restablecer su contraseña: la que tiene no se puede ver, se reemplaza por una temporal que verás una vez."
-																		aria-label={`Restablecer la contraseña de ${c.nombre ?? c.email}`}
-																		onclick={() => pedirRestablecer({ guid: c.guid, cuenta: true, nombre: c.nombre, apellidos: c.apellidos, email: c.email ?? '' })}
-																	>
-																		Restablecer
-																	</button>
-																{/if}
-																{#if sePuedeRetirar(c)}
-																	<button
-																		type="button"
-																		class="retirar"
-																		data-testid="retirar-cuenta"
-																		aria-label={`Retirar a ${c.nombre ?? c.email}`}
-																		onclick={() => pedirRetirarCuenta(c)}
-																	>
-																		Retirar
-																	</button>
-																{/if}
-															</td>
-														</tr>
-													{/each}
-												</tbody>
-											</table>
+											{@render tablaCreados(a.creados)}
 										{/if}
 									</td>
 								</tr>
@@ -700,7 +644,131 @@
 				</table>
 			</div>
 		{/if}
+
+		{#if data.retirados.length > 0}
+			<section class="retirados" data-testid="seccion-retirados" aria-labelledby="titulo-retirados">
+				<div class="cabeza-retirados">
+					<h2 id="titulo-retirados">Creados por superadmins retirados</h2>
+					<p>Retirar a un superadmin no toca las cuentas que dio de alta: siguen en sus organizaciones, y aquí se restablecen o se retiran como las demás.</p>
+				</div>
+				<div class="tabla-wrap">
+					<table class="tabla-superadmins">
+						<thead>
+							<tr>
+								<th class="col-flecha"><span class="sr-only">Desplegar</span></th>
+								<th class="col-nombre">Nombre</th>
+								<th>Correo</th>
+								<th>Estado</th>
+								<th>Retirado</th>
+								<th>Motivo</th>
+								<th>Admins creados</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.retirados as r (r.guid)}
+								{@const abierto = abiertos.has(r.guid)}
+								<tr class="fila" class:abierta={abierto} data-testid="fila-retirado" data-email={r.email}>
+									<td class="col-flecha">
+										<button
+											type="button"
+											class="flecha"
+											class:girada={abierto}
+											data-testid="desplegar-retirado"
+											aria-expanded={abierto}
+											aria-label={`${abierto ? 'Ocultar' : 'Ver'} las cuentas que creó ${r.nombre} ${r.apellidos}`}
+											onclick={() => alternar(r.guid)}
+										>
+											<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+										</button>
+									</td>
+									<td class="col-nombre">{r.nombre} {r.apellidos}</td>
+									<td><code class="correo">{r.email}</code></td>
+									<td>
+										<span class="estado retirado" title="Ya no entra. Sale aquí por las cuentas que dio de alta.">Retirado</span>
+									</td>
+									<td>{r.retiradoEn ? formatFecha(r.retiradoEn) : '—'}</td>
+									<td class="motivo">{r.motivo ?? '—'}</td>
+									<td>
+										{#if adminsCreados(r) > 0}
+											<span class="creados si" data-testid="admins-creados-retirado">{adminsCreados(r)}</span>
+										{:else}
+											<span class="creados" data-testid="admins-creados-retirado">Ninguno</span>
+										{/if}
+									</td>
+								</tr>
+								{#if abierto}
+									<tr class="detalle" data-testid="detalle-retirado">
+										<td></td>
+										<td colspan="6">{@render tablaCreados(r.creados)}</td>
+									</tr>
+								{/if}
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		{/if}
 	{/if}
+
+	{#snippet tablaCreados(creados: CuentaCreada[])}
+		<table class="tabla-creados">
+			<thead>
+				<tr>
+					<th>Nombre</th>
+					<th>Correo</th>
+					<th>Rol</th>
+					<th>Organización</th>
+					<th>Estado</th>
+					<th>Creado</th>
+					<th class="col-accion"><span class="sr-only">Acciones</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each creados as c (c.guid)}
+					<tr data-testid="cuenta-creada" data-email={c.email}>
+						<td>{c.nombre ? `${c.nombre} ${c.apellidos ?? ''}` : '—'}</td>
+						<td>{#if c.email}<code class="correo">{c.email}</code>{:else}—{/if}</td>
+						<td>{rolDe(c.rol)}</td>
+						<td>{c.organizacion ? (c.organizacion.nombre ?? 'Ya no existe') : '—'}</td>
+						<td>
+							<span class="estado {c.estado}" title={AYUDA_ESTADO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</span>
+						</td>
+						<td>
+							{c.creadoEn ? formatFecha(c.creadoEn) : '—'}
+							{#if c.desdeMonitor}
+								<span class="desde-monitor" title="Se dio de alta desde Monitor, a nombre de este superadmin.">desde Monitor</span>
+							{/if}
+						</td>
+						<td class="col-accion">
+							{#if sePuedeRestablecer(c)}
+								<button
+									type="button"
+									class="regenerar"
+									data-testid="restablecer-cuenta"
+									title="Restablecer su contraseña: la que tiene no se puede ver, se reemplaza por una temporal que verás una vez."
+									aria-label={`Restablecer la contraseña de ${c.nombre ?? c.email}`}
+									onclick={() => pedirRestablecer({ guid: c.guid, cuenta: true, nombre: c.nombre, apellidos: c.apellidos, email: c.email ?? '' })}
+								>
+									Restablecer
+								</button>
+							{/if}
+							{#if sePuedeRetirar(c)}
+								<button
+									type="button"
+									class="retirar"
+									data-testid="retirar-cuenta"
+									aria-label={`Retirar a ${c.nombre ?? c.email}`}
+									onclick={() => pedirRetirarCuenta(c)}
+								>
+									Retirar
+								</button>
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	{/snippet}
 
 	<ModalAcceso titulo={acceso?.titulo ?? ''} acceso={acceso?.datos ?? null} onCerrar={() => (acceso = null)} />
 
@@ -969,6 +1037,30 @@
 	}
 
 	/* La tarjeta del listado: la de «Listado de usuarios» de Biblioratum. */
+	/* Creados por superadmins retirados (2026-12-18): misma tabla que la de arriba, con su propio título. */
+	.retirados {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.cabeza-retirados h2 {
+		margin: 0;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	.cabeza-retirados p {
+		margin: 0.25rem 0 0;
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+	}
+
+	.motivo {
+		max-width: 18rem;
+		color: var(--muted-foreground);
+	}
+
 	.tabla-wrap {
 		overflow-x: auto;
 		background: var(--card);

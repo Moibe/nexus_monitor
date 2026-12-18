@@ -1,4 +1,4 @@
-import type { AdminPlataforma } from '$lib/server/nexusBack';
+import type { AdminPlataforma, AdminRetirado } from '$lib/server/nexusBack';
 import type { PageLoad } from './$types';
 
 // Pega contra nuestra propia ruta, que a su vez le pregunta a nexus_back. Si eso falla (llave, back caído, un back que todavía no tiene
@@ -11,10 +11,16 @@ export const load: PageLoad = async ({ fetch, params }) => {
 		return {
 			error: (cuerpo?.message as string | undefined) ?? `Error ${r.status} al cargar los superadmins.`,
 			administradores: [] as AdminPlataforma[],
+			retirados: [] as AdminRetirado[],
 			destino: null as string | null
 		};
 	}
 
-	const { administradores, destino } = await r.json();
-	return { error: null as string | null, administradores: administradores as AdminPlataforma[], destino: destino as string | null };
+	const { administradores, retirados, destino } = await r.json();
+	return {
+		error: null as string | null,
+		administradores: administradores as AdminPlataforma[],
+		retirados: (retirados ?? []) as AdminRetirado[],
+		destino: destino as string | null
+	};
 };
